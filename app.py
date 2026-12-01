@@ -135,32 +135,48 @@ def forecast_daily(df, models):
 
 def main():
     if not MODEL_PATH.exists():
-        raise SystemExit("모델 파일이 없습니다. 먼저 python train.py 를 실행하세요.")
+        raise SystemExit("모델 파일이 없습니다. 먼저 python train.py를 실행하세요.")
     models = joblib.load(MODEL_PATH)
+
     print("\n" + "=" * 58)
-    print("                 SNOWCAST | 서울 주간 강설 예측")
+    print("                 SNOWCAST | 서울 강설 예측")
     print("=" * 58)
+
     try:
         raw, base = fetch_forecast()
         results = forecast_daily(raw, models)
     except Exception as exc:
-        raise SystemExit(f"\n예보를 가져오지 못했습니다: {exc}")
+        raise SystemExit(f"\n예보를 가져오지 못했습니다. {exc}")
 
     print(f"기상청 예보 발표 기준: {base:%Y-%m-%d %H:%M}")
     print(f"자체 모델 학습 기간: {models['date_min']} ~ {models['date_max']}")
     print("-" * 58)
-    for item in results:
-        pct = item["prob"] * 100
-        marker = "★ 강설 가능성 높음" if pct >= 70 else ""
-        print(f"\n{item['date']}  |  강설 가능성(모델 추정): {pct:.1f}% {marker}")
-        print(f"  예상 신적설: 약 {item['amount']:.1f} cm")
-        print(f"  예상 시간: {item['time']}")
-        if item["kma_snow_signal"]:
-            print("  참고: 기상청 단기예보에 눈/비·눈 또는 신적설 신호가 포함됨")
+
+    # 기능 A: 강설 가능성 70% 이상인 날짜 선별
+    high_prob_results = [
+        item for item in results if item["prob"] >= 0.70
+    ]
+
+    print("\n[기능 A] 강설 가능성 70% 이상 날짜")
+    print("-" * 58)
+
+    if not high_prob_results:
+        print("강설 가능성 추정치가 70% 이상인 날짜가 없습니다.")
+    else:
+        for item in high_prob_results:
+            pct = item["prob"] * 100
+            print(f"\n{item['date']} | 강설 가능성 추정: {pct:.1f}%")
+            print(f"  예상 적설량: {item['amount']:.1f} cm")
+            print(f"  예상 시간: {item['time']}")
+
+            if item["kma_snow_signal"]:
+                print("  참고: 기상청 단기예보에 눈 관련 신호가 포함되어 있습니다.")
+
     print("\n" + "-" * 58)
-    print("※ 70%는 자체 회귀모델과 기상청 예보를 결합한 추정치이며 공식 예보 확률과 다릅니다.")
-    print("※ 기상청 단기예보가 제공하는 날짜까지만 출력됩니다. 7일 전체 예보가 항상 제공되는 것은 아닙니다.")
-    print("※ 강설량/시간은 모델 추정치입니다. 실제 관측 및 공식 예보와 다를 수 있습니다.")
+    print("강설 가능성은 자체 모델과 기상청 단기예보를 결합한 추정값입니다.")
+    print("공식 강설확률과 다를 수 있습니다.")
+    print("기상청 단기예보가 제공하는 날짜까지만 분석합니다.")
+    print("예상 강설 시작 시간은 실제 관측이 아닌 모델 추정일 수 있습니다.")
 
 
 if __name__ == "__main__":
