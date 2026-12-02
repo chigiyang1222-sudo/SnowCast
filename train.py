@@ -150,7 +150,19 @@ def main():
         models["snow_hour"] = None
         models["snow_hour_name"] = "학습자료 부족"
         print(f"강설 시작 시각 학습자료 부족: {len(time_days)}일. 앱에서 시간대 미제공으로 표시합니다.")
+        # 유사 기상일 검색을 위한 과거 관측 데이터 저장
+    history_columns = [
+        "date",
+        *FEATURES,
+        "snow_event",
+        "snow_cm",
+        "onset_hour",
+    ]
 
+    models["daily_history"] = daily[history_columns].copy()
+
+    print(f"유사 날짜 검색용 과거 데이터 저장: {len(daily)}일")
+    print(f"강설 관측일: {int(daily['snow_event'].sum())}일")
     models["features"] = FEATURES
     models["training_rows"] = int(len(daily))
     models["date_min"] = str(daily["date"].min())
